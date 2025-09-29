@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Simple Online Shopping Cart</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f8f8f8;
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 800px;
+      margin: 40px auto;
+      background: #fff;
+      padding: 24px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+    }
+    h1, h2 {
+      color: #333;
+      margin-top: 0;
+    }
+    .products {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      margin-bottom: 28px;
+    }
+    .product-card {
+      background: #f2f2ff;
+      border: 1px solid #e3e3e3;
+      width: 200px;
+      border-radius: 6px;
+      padding: 14px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: box-shadow 0.2s;
+    }
+    .product-card:hover {
+      box-shadow: 0 2px 8px rgba(80,80,255,0.09);
+    }
+    .product-name { font-size: 1.1em; margin: 8px 0; color: #224; }
+    .product-price { color: #080; margin-bottom: 10px;}
+    .add-to-cart {
+      background: #344ee3;
+      color: #fff;
+      border: none;
+      padding: 6px 16px;
+      border-radius: 5px;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    .cart-container {
+      margin-top: 42px;
+    }
+    .cart-list {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .cart-list td, .cart-list th {
+      border-bottom: 1px solid #ddd;
+      padding: 8px;
+    }
+    .cart-list th {
+      background: #f2f2f2;
+    }
+    .cart-actions button {
+      margin: 0 3px;
+      background: #e3e3e3;
+      border: none;
+      border-radius: 3px;
+      cursor: pointer;
+      color: #333;
+      padding: 2px 8px;
+      font-size: 1em;
+    }
+    .promo-section {
+      margin: 18px 0;
+      background: #e8fff8;
+      padding: 10px;
+      border-radius: 4px;
+    }
+    input[type="text"] {
+      width: 120px;
+      padding: 4px;
+      border-radius: 3px;
+      border: 1px solid #ccc;
+      margin-right: 10px;
+    }
+    .cart-summary {
+      margin-top: 10px;
+      font-weight: bold;
+      color: #252;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Simple Online Store</h1>
+    <div class="products" id="products"></div>
+    <div class="promo-section">
+      <label for="promoCode">Promo Code:</label>
+      <input type="text" id="promoCode" placeholder="Enter code">
+      <button onclick="savePromo()">Apply</button>
+      <span id="promoMsg" style="color: #225;"></span>
+    </div>
+    <div class="cart-container">
+      <h2>Your Cart</h2>
+      <table class="cart-list" id="cartList">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Price</th>
+            <th>Qty</th>
+            <th>Total</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <div class="cart-summary" id="cartSummary"></div>
+    </div>
+  </div>
+  <script>
+    // Sample product list
+    const PRODUCTS = [
+      { id: 1, name: "Wireless Mouse", price: 599 },
+      { id: 2, name: "Bluetooth Speaker", price: 1299 },
+      { id: 3, name: "USB-C Cable", price: 199 },
+      { id: 4, name: "Notebook", price: 69 },
+      { id: 5, name: "Table Lamp", price: 499 }
+    ];
+
+    // Utilities for local/session storage
+    const CART_KEY = "cartProducts";
+    const PROMO_KEY = "promoCode";
+
+    function getCart() {
+      return JSON.parse(localStorage.getItem(CART_KEY) || "[]");
+    }
+    function saveCart(cart) {
+      localStorage.setItem(CART_KEY, JSON.stringify(cart));
+    }
+    function getPromo() {
+      return sessionStorage.getItem(PROMO_KEY) || "";
+    }
+    function savePromo() {
+      const code = document.getElementById("promoCode").value.trim();
+      if(code.length > 0) {
+        sessionStorage.setItem(PROMO_KEY, code);
+        document.getElementById("promoMsg").textContent = `Code "${code}" applied!`;
+      } else {
+        document.getElementById("promoMsg").textContent = "";
+        sessionStorage.removeItem(PROMO_KEY);
+      }
+    }
+
+    // DOM - Display products
+    function displayProducts() {
+      const productsDiv = document.getElementById("products");
+      productsDiv.innerHTML = "";
+      PRODUCTS.forEach(product => {
+        const card = document.createElement("div");
+        card.className = "product-card";
+        card.innerHTML = `
+          <div class="product-name">${product.name}</div>
+          <div class="product-price">₹${product.price}</div>
+          <button class="add-to-cart">Add to Cart</button>
+        `;
+        card.querySelector(".add-to-cart").onclick = () => addToCart(product.id);
+        productsDiv.appendChild(card);
+      });
+    }
+
+    // Add product to cart
+    function addToCart(pid) {
+      let cart = getCart();
+      let found = cart.find(item => item.id === pid);
+      if(found) {
+        found.quantity += 1;
+      } else {
+        cart.push({ id: pid, quantity: 1 });
+      }
+      saveCart(cart);
+      renderCart();
+    }
+
+    // Edit quantity or remove from cart
+    function changeQuantity(pid, qty) {
+      let cart = getCart();
+      let item = cart.find(i => i.id === pid);
+      if(item) {
+        item.quantity = Math.max(1, qty);
+      }
+      saveCart(cart);
+      renderCart();
+    }
+    function removeFromCart(pid) {
+      let cart = getCart().filter(i => i.id !== pid);
+      saveCart(cart);
+      renderCart();
+    }
+
+    // Render cart table
+    function renderCart() {
+      const cart = getCart();
+      const tbody = document.querySelector("#cartList tbody");
+      tbody.innerHTML = "";
+      let total = 0;
+      cart.forEach(item => {
+        const product = PRODUCTS.find(p => p.id === item.id);
+        const row = document.createElement("tr");
+        const itemTotal = product.price * item.quantity;
+        total += itemTotal;
+        row.innerHTML = `
+          <td>${product.name}</td>
+          <td>₹${product.price}</td>
+          <td>
+            <input type="number" min="1" value="${item.quantity}" style="width:40px"
+              onchange="changeQuantity(${item.id}, parseInt(this.value,10))">
+          </td>
+          <td>₹${itemTotal}</td>
+          <td class="cart-actions">
+            <button onclick="removeFromCart(${item.id})">🗑️</button>
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+      document.getElementById("cartSummary").textContent =
+        "Grand Total: ₹" + total;
+    }
+
+    // Restore state, render everything
+    window.onload = function() {
+      displayProducts();
+      renderCart();
+      document.getElementById("promoCode").value = getPromo();
+      if(getPromo()) {
+        document.getElementById("promoMsg").textContent = `Code "${getPromo()}" applied!`;
+      }
+    };
+    // Allow global access for inline event handlers
+    window.changeQuantity = changeQuantity;
+    window.removeFromCart = removeFromCart;
+    window.savePromo = savePromo;
+  </script>
+</body>
+</html>
